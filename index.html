@@ -1,0 +1,1755 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Site Debugger</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #1a1a1a;
+            color: #fff;
+            overflow: hidden;
+            user-select: none;
+            -webkit-user-select: none;
+            -moz-user-select: none;
+            -ms-user-select: none;
+        }
+
+        body.no-context-menu {
+            -webkit-touch-callout: none;
+            -webkit-user-select: none;
+            -khtml-user-select: none;
+            -moz-user-select: none;
+            -ms-user-select: none;
+            user-select: none;
+        }
+
+        #gameContainer {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        #statsPanel {
+            background: rgba(43, 43, 43, 0.95);
+            padding: 15px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 2px solid #03A9F4;
+            z-index: 10;
+        }
+
+        .stat-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin: 0 15px;
+        }
+
+        .stat-label {
+            font-size: 11px;
+            color: #888;
+            text-transform: uppercase;
+            margin-bottom: 5px;
+        }
+
+        .stat-value {
+            font-size: 24px;
+            font-weight: bold;
+            color: #03A9F4;
+        }
+
+        .stat-value.combo {
+            color: #FFD700;
+            text-shadow: 0 0 10px #FFD700;
+        }
+
+        #gameCanvas {
+            flex: 1;
+            background: #2B2B2B;
+            cursor: crosshair;
+            touch-action: none;
+        }
+
+        #sidebar {
+            position: fixed;
+            right: 20px;
+            top: 50%;
+            transform: translateY(-50%);
+            background: rgba(43, 43, 43, 0.95);
+            padding: 20px;
+            border-radius: 10px;
+            border: 2px solid #03A9F4;
+            min-width: 200px;
+            max-height: 80vh;
+            overflow-y: auto;
+            z-index: 100;
+        }
+
+        #leaderboard h3 {
+            color: #03A9F4;
+            margin-bottom: 15px;
+            text-align: center;
+        }
+
+        .leaderboard-item {
+            padding: 8px;
+            margin: 5px 0;
+            background: rgba(3, 169, 244, 0.1);
+            border-radius: 5px;
+            font-size: 12px;
+        }
+
+        .leaderboard-item.top {
+            background: rgba(255, 215, 0, 0.2);
+            border: 1px solid #FFD700;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.9);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .modal.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background: #2B2B2B;
+            padding: 30px;
+            border-radius: 10px;
+            border: 2px solid #03A9F4;
+            max-width: 500px;
+            width: 90%;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+
+        .modal-content h2 {
+            color: #03A9F4;
+            margin-bottom: 20px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            color: #ccc;
+        }
+
+        .form-group input,
+        .form-group select {
+            width: 100%;
+            padding: 10px;
+            background: #1a1a1a;
+            border: 1px solid #03A9F4;
+            color: #fff;
+            border-radius: 5px;
+            font-size: 14px;
+        }
+
+        .form-group input[type="range"] {
+            width: 100%;
+        }
+
+        .range-value {
+            color: #03A9F4;
+            font-weight: bold;
+            margin-left: 10px;
+        }
+
+        .btn {
+            padding: 12px 24px;
+            background: #03A9F4;
+            color: #fff;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: bold;
+            transition: all 0.3s;
+            margin: 5px;
+        }
+
+        .btn:hover {
+            background: #0288D1;
+            transform: scale(1.05);
+        }
+
+        .btn-danger {
+            background: #f44336;
+        }
+
+        .btn-danger:hover {
+            background: #d32f2f;
+        }
+
+        .btn-secondary {
+            background: #666;
+        }
+
+        .btn-secondary:hover {
+            background: #555;
+        }
+
+        .btn-group {
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            margin-top: 20px;
+        }
+
+        .accordion {
+            margin: 10px 0;
+        }
+
+        .accordion-header {
+            background: rgba(3, 169, 244, 0.2);
+            padding: 12px;
+            cursor: pointer;
+            border-radius: 5px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .accordion-content {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.3s;
+            background: rgba(0, 0, 0, 0.3);
+            padding: 0 12px;
+        }
+
+        .accordion-content.active {
+            max-height: 2000px;
+            padding: 12px;
+        }
+
+        .dashboard-section .accordion {
+            margin: 0;
+        }
+
+        .dashboard-section .accordion-header {
+            background: transparent;
+            padding: 0;
+            margin-bottom: 15px;
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .dashboard-section .accordion-header h2 {
+            margin: 0;
+            border-bottom: 2px solid #03A9F4;
+            padding-bottom: 10px;
+            flex: 1;
+        }
+
+        .dashboard-section .accordion-header span {
+            color: #03A9F4;
+            font-size: 20px;
+            margin-left: 15px;
+            transition: transform 0.3s;
+        }
+
+        .dashboard-section .accordion-header.active span {
+            transform: rotate(180deg);
+        }
+
+        .dashboard-section .accordion-content {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.3s ease-out;
+            padding: 0;
+        }
+
+        .dashboard-section .accordion-content.active {
+            max-height: 2000px;
+            padding: 0;
+            margin-top: 15px;
+        }
+
+        #gameOverModal {
+            text-align: center;
+        }
+
+        #finalScore {
+            font-size: 48px;
+            color: #03A9F4;
+            margin: 20px 0;
+        }
+
+        .theme-preview {
+            width: 50px;
+            height: 50px;
+            border-radius: 5px;
+            display: inline-block;
+            margin: 5px;
+            cursor: pointer;
+            border: 2px solid transparent;
+        }
+
+        .theme-preview.active {
+            border-color: #03A9F4;
+        }
+
+        .theme-dark { background: #1a1a1a; }
+        .theme-blue { background: #03A9F4; }
+        .theme-jetbrains { background: #2B2B2B; }
+        .theme-valorant { background: #FF4655; }
+
+        #controls {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 100;
+        }
+
+        .power-up-indicator {
+            position: fixed;
+            top: 100px;
+            left: 20px;
+            background: rgba(43, 43, 43, 0.95);
+            padding: 10px;
+            border-radius: 5px;
+            border: 2px solid #03A9F4;
+            z-index: 100;
+        }
+
+        .power-up-item {
+            margin: 5px 0;
+            font-size: 12px;
+        }
+
+        #dashboard {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: #1a1a1a;
+            z-index: 2000;
+            overflow-y: auto;
+            overflow-x: hidden;
+            display: none;
+        }
+
+        #dashboard.active {
+            display: block;
+        }
+
+        .dashboard-content {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 40px 20px;
+            width: 100%;
+            box-sizing: border-box;
+            overflow-x: hidden;
+        }
+
+        .dashboard-header {
+            text-align: center;
+            margin-bottom: 40px;
+        }
+
+        .dashboard-header h1 {
+            font-size: 48px;
+            color: #03A9F4;
+            margin-bottom: 10px;
+            text-shadow: 0 0 20px rgba(3, 169, 244, 0.5);
+        }
+
+        .dashboard-header p {
+            color: #888;
+            font-size: 18px;
+        }
+
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            margin-bottom: 30px;
+            width: 100%;
+            box-sizing: border-box;
+        }
+
+        .dashboard-section {
+            background: rgba(43, 43, 43, 0.95);
+            padding: 25px;
+            border-radius: 10px;
+            border: 2px solid #03A9F4;
+            width: 100%;
+            box-sizing: border-box;
+            overflow: hidden;
+        }
+
+        .dashboard-section h2 {
+            color: #03A9F4;
+            margin-bottom: 20px;
+            font-size: 24px;
+            border-bottom: 2px solid #03A9F4;
+            padding-bottom: 10px;
+        }
+
+        .rules-list {
+            list-style: none;
+            padding: 0;
+        }
+
+        .rules-list li {
+            padding: 12px 0;
+            border-bottom: 1px solid rgba(3, 169, 244, 0.2);
+            color: #ccc;
+            line-height: 1.6;
+        }
+
+        .rules-list li:last-child {
+            border-bottom: none;
+        }
+
+        .rules-list li strong {
+            color: #03A9F4;
+            display: block;
+            margin-bottom: 5px;
+        }
+
+        .power-up-info {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+            margin-top: 15px;
+        }
+
+        .power-up-card {
+            background: rgba(0, 0, 0, 0.3);
+            padding: 15px;
+            border-radius: 5px;
+            border-left: 4px solid;
+        }
+
+        .power-up-card.gold { border-color: #FFD700; }
+        .power-up-card.green { border-color: #4CAF50; }
+        .power-up-card.pink { border-color: #FF69B4; }
+        .power-up-card.cyan { border-color: #00BCD4; }
+
+        .power-up-card strong {
+            color: #fff;
+            display: block;
+            margin-bottom: 5px;
+        }
+
+        .power-up-card span {
+            color: #888;
+            font-size: 12px;
+        }
+
+        .dashboard-leaderboard {
+            max-height: 500px;
+            overflow-y: auto;
+            overflow-x: hidden;
+            width: 100%;
+            box-sizing: border-box;
+        }
+
+        .dashboard-leaderboard-item {
+            padding: 15px;
+            margin: 10px 0;
+            background: rgba(3, 169, 244, 0.1);
+            border-radius: 5px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: all 0.3s;
+            width: 100%;
+            box-sizing: border-box;
+            min-width: 0;
+        }
+
+        .dashboard-leaderboard-item:hover {
+            background: rgba(3, 169, 244, 0.2);
+            transform: translateX(5px);
+        }
+
+        .dashboard-leaderboard-item.top {
+            background: rgba(255, 215, 0, 0.2);
+            border: 2px solid #FFD700;
+        }
+
+        .leaderboard-rank {
+            font-size: 24px;
+            font-weight: bold;
+            color: #03A9F4;
+            min-width: 50px;
+            text-align: center;
+            flex-shrink: 0;
+        }
+
+        .leaderboard-rank.top {
+            color: #FFD700;
+        }
+
+        .leaderboard-info {
+            flex: 1;
+            margin-left: 20px;
+            min-width: 0;
+            overflow: hidden;
+        }
+
+        .leaderboard-name {
+            font-size: 18px;
+            font-weight: bold;
+            color: #fff;
+            margin-bottom: 5px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .leaderboard-stats {
+            font-size: 12px;
+            color: #888;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .leaderboard-score {
+            font-size: 24px;
+            font-weight: bold;
+            color: #03A9F4;
+            min-width: 120px;
+            text-align: right;
+            flex-shrink: 0;
+        }
+
+        .leaderboard-score.top {
+            color: #FFD700;
+        }
+
+        .dashboard-actions {
+            text-align: center;
+            margin-top: 40px;
+        }
+
+        .dashboard-actions .btn {
+            margin: 10px;
+            padding: 15px 40px;
+            font-size: 18px;
+        }
+
+        .full-width {
+            grid-column: 1 / -1;
+        }
+
+        @media (max-width: 768px) {
+            #sidebar {
+                display: none;
+            }
+
+            .dashboard-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .power-up-info {
+                grid-template-columns: 1fr;
+            }
+
+            .dashboard-header h1 {
+                font-size: 32px;
+            }
+        }
+    </style>
+</head>
+<body class="no-context-menu">
+    <div id="gameContainer">
+        <div id="statsPanel">
+            <div class="stat-item">
+                <div class="stat-label">Score</div>
+                <div class="stat-value" id="scoreDisplay">0</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-label">Wave</div>
+                <div class="stat-value" id="waveDisplay">1</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-label">Lives</div>
+                <div class="stat-value" id="livesDisplay">3</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-label">Combo</div>
+                <div class="stat-value combo" id="comboDisplay">1x</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-label">Time</div>
+                <div class="stat-value" id="timeDisplay">60</div>
+            </div>
+        </div>
+        <canvas id="gameCanvas"></canvas>
+    </div>
+
+    <div id="sidebar">
+        <div id="leaderboard">
+            <h3>Leaderboard</h3>
+            <div id="leaderboardList"></div>
+        </div>
+    </div>
+
+    <div id="powerUpIndicator" class="power-up-indicator" style="display: none;">
+        <div class="power-up-item" id="powerUpList"></div>
+    </div>
+
+    <div id="dashboard" class="active">
+        <div class="dashboard-content">
+            <div class="dashboard-header">
+                <h1>Site Debugger</h1>
+                <p>Defend the site by debugging enemy utilities!</p>
+            </div>
+
+            <div class="dashboard-grid">
+                <div class="dashboard-section">
+                    <div class="accordion">
+                        <div class="accordion-header" onclick="toggleAccordion('howToPlay')">
+                            <h2 style="margin: 0;">How to Play</h2>
+                            <span id="howToPlayIcon">▼</span>
+                        </div>
+                        <div class="accordion-content" id="howToPlayContent">
+                            <ul class="rules-list">
+                                <li>
+                                    <strong>Objective:</strong>
+                                    Click enemy utilities (red hexagons) to debug them and score points. Avoid friendly utilities (green circles).
+                                </li>
+                                <li>
+                                    <strong>Scoring:</strong>
+                                    Each enemy utility gives 10 points × combo multiplier. Build combos by hitting enemies consecutively!
+                                </li>
+                                <li>
+                                    <strong>Lives:</strong>
+                                    You start with 3 lives. Lose a life when an enemy utility reaches the bottom.
+                                </li>
+                                <li>
+                                    <strong>Waves:</strong>
+                                    Every 30 seconds, the wave increases. Speed and spawn rate increase with each wave.
+                                </li>
+                                <li>
+                                    <strong>Combo System:</strong>
+                                    Hit enemies consecutively to build combos. Every 5 hits increases your multiplier!
+                                </li>
+                                <li>
+                                    <strong>Power-ups:</strong>
+                                    Collect falling power-ups for temporary bonuses. See details below.
+                                </li>
+                                <li>
+                                    <strong>Friendly Fire:</strong>
+                                    Clicking friendly utilities resets your combo and deducts 50 points.
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="dashboard-section">
+                    <div class="accordion">
+                        <div class="accordion-header" onclick="toggleAccordion('powerUps')">
+                            <h2 style="margin: 0;">Power-ups</h2>
+                            <span id="powerUpsIcon">▼</span>
+                        </div>
+                        <div class="accordion-content" id="powerUpsContent">
+                            <div class="power-up-info">
+                                <div class="power-up-card gold">
+                                    <strong>2x Score (Gold)</strong>
+                                    <span>Double your points for 10 seconds</span>
+                                </div>
+                                <div class="power-up-card green">
+                                    <strong>Slow Time (Green)</strong>
+                                    <span>Slow down utilities for 8 seconds</span>
+                                </div>
+                                <div class="power-up-card pink">
+                                    <strong>Clear All (Pink)</strong>
+                                    <span>Instantly remove all utilities on screen</span>
+                                </div>
+                                <div class="power-up-card cyan">
+                                    <strong>Extra Life (Cyan)</strong>
+                                    <span>Gain an additional life</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="dashboard-section full-width">
+                    <h2>Leaderboard - Top Scores</h2>
+                    <div class="dashboard-leaderboard" id="dashboardLeaderboard">
+                        <p style="text-align: center; color: #888; padding: 20px;">No scores yet! Be the first to play!</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="dashboard-actions">
+                <button class="btn" onclick="showPlayerModal()">Play Game</button>
+                <button class="btn btn-secondary" onclick="showSettings()">Settings</button>
+                <button class="btn btn-danger" onclick="clearAllScores()" style="display: none;" id="clearScoresBtn">Clear All Scores</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="playerModal" class="modal">
+        <div class="modal-content">
+            <h2>Enter Your Name</h2>
+            <div class="form-group">
+                <label for="playerName">Player Name:</label>
+                <input type="text" id="playerName" placeholder="Enter your name" maxlength="20" autofocus>
+            </div>
+            <div class="btn-group">
+                <button class="btn" onclick="startGame()">Start Game</button>
+                <button class="btn btn-secondary" onclick="showDashboard()">Back to Dashboard</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="settingsModal" class="modal">
+        <div class="modal-content">
+            <h2>Game Settings</h2>
+            <div class="form-group">
+                <label for="gameTime">Game Time (seconds): <span class="range-value" id="timeValue">60</span></label>
+                <input type="range" id="gameTime" min="30" max="180" value="60" step="10">
+            </div>
+            <div class="form-group">
+                <label>Theme:</label>
+                <div>
+                    <span class="theme-preview theme-dark active" data-theme="dark" title="Dark"></span>
+                    <span class="theme-preview theme-blue" data-theme="blue" title="Blue"></span>
+                    <span class="theme-preview theme-jetbrains" data-theme="jetbrains" title="JetBrains Dark"></span>
+                    <span class="theme-preview theme-valorant" data-theme="valorant" title="VALORANT Red"></span>
+                </div>
+            </div>
+            <div class="form-group">
+                <label for="difficulty">Difficulty:</label>
+                <select id="difficulty">
+                    <option value="easy">Easy</option>
+                    <option value="normal" selected>Normal</option>
+                    <option value="hard">Hard</option>
+                    <option value="extreme">Extreme</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>
+                    <input type="checkbox" id="soundEnabled" checked> Enable Sound
+                </label>
+            </div>
+            <div class="btn-group">
+                <button class="btn" onclick="closeSettings()">Close</button>
+                <button class="btn btn-secondary" onclick="closeSettingsAndShowDashboard()" id="dashboardFromSettingsBtn" style="display: none;">Back to Dashboard</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="gameOverModal" class="modal">
+        <div class="modal-content">
+            <h2>Game Over!</h2>
+            <div id="finalScore">0</div>
+            <div id="finalStats"></div>
+            <div class="btn-group">
+                <button class="btn" onclick="restartGame()">Play Again</button>
+                <button class="btn btn-secondary" onclick="exitToDashboard()">Exit to Dashboard</button>
+                <button class="btn btn-secondary" onclick="showSettings()">Settings</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="controls" style="display: none;">
+        <button class="btn" onclick="showSettings()">Settings</button>
+        <button class="btn btn-secondary" onclick="exitToDashboard()">Exit Game</button>
+    </div>
+
+    <script>
+        // Game State
+        const game = {
+            canvas: null,
+            ctx: null,
+            width: 0,
+            height: 0,
+            utilities: [],
+            powerUps: [],
+            particles: [],
+            score: 0,
+            wave: 1,
+            lives: 3,
+            combo: 0,
+            maxCombo: 0,
+            comboMultiplier: 1,
+            timeLeft: 60,
+            gameTime: 60,
+            isPlaying: false,
+            isPaused: false,
+            lastSpawn: 0,
+            lastPowerUpSpawn: 0,
+            spawnRate: 1000,
+            baseSpeed: 2,
+            currentSpeed: 2,
+            difficulty: 'normal',
+            theme: 'dark',
+            soundEnabled: true,
+            playerName: '',
+            powerUpActive: {
+                doubleScore: false,
+                slowTime: false,
+                clearAll: false,
+                extraLife: false
+            },
+            powerUpTimers: {
+                doubleScore: 0,
+                slowTime: 0
+            },
+            lastFrameTime: 0
+        };
+
+        // Themes
+        const themes = {
+            dark: {
+                bg: '#1a1a1a',
+                canvas: '#2B2B2B',
+                primary: '#03A9F4',
+                enemy: '#FF4655',
+                friendly: '#4CAF50',
+                text: '#fff'
+            },
+            blue: {
+                bg: '#0a1929',
+                canvas: '#1a2a3a',
+                primary: '#03A9F4',
+                enemy: '#FF4655',
+                friendly: '#4CAF50',
+                text: '#fff'
+            },
+            jetbrains: {
+                bg: '#2B2B2B',
+                canvas: '#3C3F41',
+                primary: '#A9B7C6',
+                enemy: '#CC7832',
+                friendly: '#629755',
+                text: '#A9B7C6'
+            },
+            valorant: {
+                bg: '#0F1923',
+                canvas: '#1A2332',
+                primary: '#FF4655',
+                enemy: '#FF4655',
+                friendly: '#0EC3C3',
+                text: '#ECE8E1'
+            }
+        };
+
+        // Initialize
+        function init() {
+            game.canvas = document.getElementById('gameCanvas');
+            game.ctx = game.canvas.getContext('2d');
+            resizeCanvas();
+            window.addEventListener('resize', resizeCanvas);
+            
+            // Load saved data
+            loadPlayerData();
+            loadSettings();
+            loadLeaderboard();
+            
+            // Event listeners
+            game.canvas.addEventListener('click', handleClick);
+            game.canvas.addEventListener('touchstart', handleTouch);
+            game.canvas.addEventListener('touchend', handleTouch);
+            document.addEventListener('contextmenu', e => e.preventDefault());
+            
+            // Prevent right-click
+            document.addEventListener('contextmenu', e => e.preventDefault());
+            
+            // Enter key to start
+            document.getElementById('playerName').addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') startGame();
+            });
+            
+            // Settings
+            document.getElementById('gameTime').addEventListener('input', (e) => {
+                document.getElementById('timeValue').textContent = e.target.value;
+                game.gameTime = parseInt(e.target.value);
+                saveSettings();
+            });
+            
+            document.querySelectorAll('.theme-preview').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    document.querySelectorAll('.theme-preview').forEach(b => b.classList.remove('active'));
+                    btn.classList.add('active');
+                    game.theme = btn.dataset.theme;
+                    saveSettings();
+                    applyTheme();
+                });
+            });
+            
+            document.getElementById('difficulty').addEventListener('change', (e) => {
+                game.difficulty = e.target.value;
+                saveSettings();
+            });
+            
+            document.getElementById('soundEnabled').addEventListener('change', (e) => {
+                game.soundEnabled = e.target.checked;
+                saveSettings();
+            });
+            
+            applyTheme();
+            updateLeaderboard();
+        }
+
+        function resizeCanvas() {
+            const container = document.getElementById('gameContainer');
+            const statsPanel = document.getElementById('statsPanel');
+            game.width = window.innerWidth;
+            game.height = window.innerHeight - statsPanel.offsetHeight;
+            game.canvas.width = game.width;
+            game.canvas.height = game.height;
+        }
+
+        // Utility Types
+        class Utility {
+            constructor(x, isEnemy = true) {
+                this.x = x;
+                this.y = -30;
+                this.size = 30 + Math.random() * 20;
+                this.isEnemy = isEnemy;
+                this.speed = game.currentSpeed * (isEnemy ? 1 : 0.8);
+                this.rotation = Math.random() * Math.PI * 2;
+                this.rotationSpeed = (Math.random() - 0.5) * 0.1;
+                this.color = isEnemy ? themes[game.theme].enemy : themes[game.theme].friendly;
+            }
+
+            update() {
+                let speed = this.speed;
+                if (game.powerUpActive.slowTime) {
+                    speed *= 0.5;
+                }
+                this.y += speed;
+                this.rotation += this.rotationSpeed;
+            }
+
+            draw() {
+                const ctx = game.ctx;
+                ctx.save();
+                ctx.translate(this.x, this.y);
+                ctx.rotate(this.rotation);
+                
+                // Abstract utility shape
+                ctx.fillStyle = this.color;
+                ctx.strokeStyle = this.isEnemy ? '#fff' : '#000';
+                ctx.lineWidth = 2;
+                
+                // Draw abstract shape (hexagon for enemy, circle for friendly)
+                ctx.beginPath();
+                if (this.isEnemy) {
+                    // Hexagon
+                    for (let i = 0; i < 6; i++) {
+                        const angle = (Math.PI / 3) * i;
+                        const x = Math.cos(angle) * this.size / 2;
+                        const y = Math.sin(angle) * this.size / 2;
+                        if (i === 0) ctx.moveTo(x, y);
+                        else ctx.lineTo(x, y);
+                    }
+                } else {
+                    // Circle
+                    ctx.arc(0, 0, this.size / 2, 0, Math.PI * 2);
+                }
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+                
+                // Glow effect
+                if (this.isEnemy) {
+                    ctx.shadowBlur = 10;
+                    ctx.shadowColor = this.color;
+                    ctx.fill();
+                }
+                
+                ctx.restore();
+            }
+
+            isOffScreen() {
+                return this.y > game.height + this.size;
+            }
+
+            contains(x, y) {
+                const dx = x - this.x;
+                const dy = y - this.y;
+                const distance = Math.sqrt(dx * dx + dy * dy);
+                // For hexagons (enemy), use a more generous hit area
+                // For circles (friendly), use standard hit area
+                const buffer = this.isEnemy ? 10 : 5;
+                return distance < (this.size / 2 + buffer);
+            }
+        }
+
+        // Power-up Types
+        class PowerUp {
+            constructor(x) {
+                this.x = x;
+                this.y = -30;
+                this.size = 25;
+                this.type = ['doubleScore', 'slowTime', 'clearAll', 'extraLife'][Math.floor(Math.random() * 4)];
+                this.speed = game.currentSpeed * 0.6;
+                this.rotation = 0;
+                this.colors = {
+                    doubleScore: '#FFD700',
+                    slowTime: '#4CAF50',
+                    clearAll: '#FF69B4',
+                    extraLife: '#00BCD4'
+                };
+            }
+
+            update() {
+                this.y += this.speed;
+                this.rotation += 0.05;
+            }
+
+            draw() {
+                const ctx = game.ctx;
+                ctx.save();
+                ctx.translate(this.x, this.y);
+                ctx.rotate(this.rotation);
+                
+                ctx.fillStyle = this.colors[this.type];
+                ctx.strokeStyle = '#fff';
+                ctx.lineWidth = 2;
+                
+                // Star shape
+                ctx.beginPath();
+                for (let i = 0; i < 10; i++) {
+                    const angle = (Math.PI / 5) * i;
+                    const radius = i % 2 === 0 ? this.size / 2 : this.size / 4;
+                    const x = Math.cos(angle) * radius;
+                    const y = Math.sin(angle) * radius;
+                    if (i === 0) ctx.moveTo(x, y);
+                    else ctx.lineTo(x, y);
+                }
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+                
+                ctx.shadowBlur = 15;
+                ctx.shadowColor = this.colors[this.type];
+                ctx.fill();
+                
+                ctx.restore();
+            }
+
+            isOffScreen() {
+                return this.y > game.height + this.size;
+            }
+
+            contains(x, y) {
+                const dx = x - this.x;
+                const dy = y - this.y;
+                const distance = Math.sqrt(dx * dx + dy * dy);
+                // Add 5px buffer for easier clicking
+                return distance < (this.size / 2 + 5);
+            }
+        }
+
+        // Particle System
+        class Particle {
+            constructor(x, y, color) {
+                this.x = x;
+                this.y = y;
+                this.vx = (Math.random() - 0.5) * 10;
+                this.vy = (Math.random() - 0.5) * 10;
+                this.life = 1.0;
+                this.decay = 0.02 + Math.random() * 0.03;
+                this.size = 3 + Math.random() * 5;
+                this.color = color;
+            }
+
+            update() {
+                this.x += this.vx;
+                this.y += this.vy;
+                this.vy += 0.2; // gravity
+                this.life -= this.decay;
+            }
+
+            draw() {
+                const ctx = game.ctx;
+                ctx.save();
+                ctx.globalAlpha = this.life;
+                ctx.fillStyle = this.color;
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            }
+
+            isDead() {
+                return this.life <= 0;
+            }
+        }
+
+        // Game Loop
+        function gameLoop(currentTime) {
+            if (!game.isPlaying || game.isPaused) {
+                requestAnimationFrame(gameLoop);
+                return;
+            }
+
+            const deltaTime = currentTime - game.lastFrameTime;
+            game.lastFrameTime = currentTime;
+
+            // Update timers
+            updatePowerUpTimers();
+            updateWave();
+
+            // Spawn utilities
+            if (currentTime - game.lastSpawn > game.spawnRate) {
+                spawnUtility();
+                game.lastSpawn = currentTime;
+            }
+
+            // Spawn power-ups
+            if (currentTime - game.lastPowerUpSpawn > (15000 + Math.random() * 15000)) {
+                spawnPowerUp();
+                game.lastPowerUpSpawn = currentTime;
+            }
+
+            // Update game objects
+            game.utilities.forEach((util, index) => {
+                util.update();
+                if (util.isOffScreen()) {
+                    if (util.isEnemy) {
+                        game.lives--;
+                        createParticles(util.x, util.y, themes[game.theme].enemy);
+                        playSound('error');
+                    }
+                    game.utilities.splice(index, 1);
+                }
+            });
+
+            game.powerUps.forEach((powerUp, index) => {
+                powerUp.update();
+                if (powerUp.isOffScreen()) {
+                    game.powerUps.splice(index, 1);
+                }
+            });
+
+            game.particles.forEach((particle, index) => {
+                particle.update();
+                if (particle.isDead()) {
+                    game.particles.splice(index, 1);
+                }
+            });
+
+            // Update time
+            if (!game.powerUpActive.slowTime) {
+                game.timeLeft -= deltaTime / 1000;
+            } else {
+                game.timeLeft -= (deltaTime / 1000) * 0.5;
+            }
+
+            if (game.timeLeft <= 0 || game.lives <= 0) {
+                endGame();
+                return;
+            }
+
+            // Draw
+            draw();
+            updateUI();
+
+            requestAnimationFrame(gameLoop);
+        }
+
+        function draw() {
+            const ctx = game.ctx;
+            const theme = themes[game.theme];
+            
+            // Clear canvas
+            ctx.fillStyle = theme.canvas;
+            ctx.fillRect(0, 0, game.width, game.height);
+
+            // Draw grid pattern
+            ctx.strokeStyle = theme.primary;
+            ctx.lineWidth = 1;
+            ctx.globalAlpha = 0.1;
+            for (let x = 0; x < game.width; x += 50) {
+                ctx.beginPath();
+                ctx.moveTo(x, 0);
+                ctx.lineTo(x, game.height);
+                ctx.stroke();
+            }
+            for (let y = 0; y < game.height; y += 50) {
+                ctx.beginPath();
+                ctx.moveTo(0, y);
+                ctx.lineTo(game.width, y);
+                ctx.stroke();
+            }
+            ctx.globalAlpha = 1.0;
+
+            // Draw utilities
+            game.utilities.forEach(util => util.draw());
+
+            // Draw power-ups
+            game.powerUps.forEach(powerUp => powerUp.draw());
+
+            // Draw particles
+            game.particles.forEach(particle => particle.draw());
+
+            // Draw combo effect
+            if (game.combo > 1) {
+                ctx.save();
+                ctx.font = 'bold 48px Arial';
+                ctx.fillStyle = '#FFD700';
+                ctx.strokeStyle = '#000';
+                ctx.lineWidth = 3;
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                const comboText = `${game.combo}x COMBO!`;
+                ctx.strokeText(comboText, game.width / 2, 100);
+                ctx.fillText(comboText, game.width / 2, 100);
+                ctx.restore();
+            }
+        }
+
+        function spawnUtility() {
+            const x = Math.random() * (game.width - 60) + 30;
+            const isEnemy = Math.random() > 0.2; // 80% enemy, 20% friendly
+            game.utilities.push(new Utility(x, isEnemy));
+        }
+
+        function spawnPowerUp() {
+            const x = Math.random() * (game.width - 60) + 30;
+            game.powerUps.push(new PowerUp(x));
+        }
+
+        function handleClick(e) {
+            if (!game.isPlaying) return;
+            
+            const rect = game.canvas.getBoundingClientRect();
+            // Account for canvas scaling
+            const scaleX = game.canvas.width / rect.width;
+            const scaleY = game.canvas.height / rect.height;
+            const x = (e.clientX - rect.left) * scaleX;
+            const y = (e.clientY - rect.top) * scaleY;
+            
+            handleInteraction(x, y);
+        }
+
+        function handleTouch(e) {
+            if (!game.isPlaying) return;
+            e.preventDefault();
+            
+            const rect = game.canvas.getBoundingClientRect();
+            const touch = e.touches[0] || e.changedTouches[0];
+            // Account for canvas scaling
+            const scaleX = game.canvas.width / rect.width;
+            const scaleY = game.canvas.height / rect.height;
+            const x = (touch.clientX - rect.left) * scaleX;
+            const y = (touch.clientY - rect.top) * scaleY;
+            
+            handleInteraction(x, y);
+        }
+
+        function handleInteraction(x, y) {
+            let hitSomething = false;
+            
+            // Check power-ups first (check all, not just first match)
+            for (let i = game.powerUps.length - 1; i >= 0; i--) {
+                const powerUp = game.powerUps[i];
+                if (powerUp.contains(x, y)) {
+                    activatePowerUp(powerUp.type);
+                    createParticles(powerUp.x, powerUp.y, powerUp.colors[powerUp.type]);
+                    game.powerUps.splice(i, 1);
+                    playSound('powerup');
+                    hitSomething = true;
+                    break; // Only process one power-up per click
+                }
+            }
+
+            // If we hit a power-up, don't check utilities
+            if (hitSomething) return;
+
+            // Check utilities (check all, find closest if multiple overlaps)
+            let closestUtil = null;
+            let closestIndex = -1;
+            let closestDistance = Infinity;
+            
+            // First pass: find the closest utility
+            for (let i = 0; i < game.utilities.length; i++) {
+                const util = game.utilities[i];
+                if (util.contains(x, y)) {
+                    const dx = x - util.x;
+                    const dy = y - util.y;
+                    const distance = Math.sqrt(dx * dx + dy * dy);
+                    if (distance < closestDistance) {
+                        closestDistance = distance;
+                        closestUtil = util;
+                        closestIndex = i;
+                    }
+                }
+            }
+
+            // Process the closest utility if found
+            if (closestUtil !== null && closestIndex >= 0) {
+                if (closestUtil.isEnemy) {
+                    // Debug success
+                    const points = 10 * game.comboMultiplier;
+                    if (game.powerUpActive.doubleScore) {
+                        game.score += points * 2;
+                    } else {
+                        game.score += points;
+                    }
+                    game.combo++;
+                    game.maxCombo = Math.max(game.maxCombo, game.combo);
+                    game.comboMultiplier = 1 + Math.floor(game.combo / 5);
+                    createParticles(closestUtil.x, closestUtil.y, themes[game.theme].primary);
+                    playSound('success');
+                } else {
+                    // Friendly fire penalty
+                    game.score = Math.max(0, game.score - 50);
+                    game.combo = 0;
+                    game.comboMultiplier = 1;
+                    createParticles(closestUtil.x, closestUtil.y, themes[game.theme].friendly);
+                    playSound('error');
+                }
+                // Remove the utility from the array
+                game.utilities.splice(closestIndex, 1);
+            }
+        }
+
+        function createParticles(x, y, color) {
+            for (let i = 0; i < 15; i++) {
+                game.particles.push(new Particle(x, y, color));
+            }
+        }
+
+        function activatePowerUp(type) {
+            game.powerUpActive[type] = true;
+            
+            switch(type) {
+                case 'doubleScore':
+                    game.powerUpTimers.doubleScore = 10000; // 10 seconds
+                    break;
+                case 'slowTime':
+                    game.powerUpTimers.slowTime = 8000; // 8 seconds
+                    break;
+                case 'clearAll':
+                    game.utilities = [];
+                    game.powerUps = [];
+                    break;
+                case 'extraLife':
+                    game.lives++;
+                    game.powerUpActive.extraLife = false; // Instant effect
+                    break;
+            }
+            updatePowerUpDisplay();
+        }
+
+        function updatePowerUpTimers() {
+            const now = Date.now();
+            
+            if (game.powerUpActive.doubleScore) {
+                game.powerUpTimers.doubleScore -= 16; // ~60fps
+                if (game.powerUpTimers.doubleScore <= 0) {
+                    game.powerUpActive.doubleScore = false;
+                }
+            }
+            
+            if (game.powerUpActive.slowTime) {
+                game.powerUpTimers.slowTime -= 16;
+                if (game.powerUpTimers.slowTime <= 0) {
+                    game.powerUpActive.slowTime = false;
+                }
+            }
+            
+            updatePowerUpDisplay();
+        }
+
+        function updatePowerUpDisplay() {
+            const indicator = document.getElementById('powerUpIndicator');
+            const list = document.getElementById('powerUpList');
+            const active = [];
+            
+            if (game.powerUpActive.doubleScore) {
+                active.push(`2x Score (${Math.ceil(game.powerUpTimers.doubleScore / 1000)}s)`);
+            }
+            if (game.powerUpActive.slowTime) {
+                active.push(`Slow Time (${Math.ceil(game.powerUpTimers.slowTime / 1000)}s)`);
+            }
+            
+            if (active.length > 0) {
+                list.innerHTML = active.map(a => `<div>${a}</div>`).join('');
+                indicator.style.display = 'block';
+            } else {
+                indicator.style.display = 'none';
+            }
+        }
+
+        function updateWave() {
+            const waveNumber = Math.floor((game.gameTime - game.timeLeft) / 30) + 1;
+            if (waveNumber > game.wave) {
+                game.wave = waveNumber;
+                game.currentSpeed = Math.min(8, game.baseSpeed * (1 + (waveNumber - 1) * 0.1));
+                game.spawnRate = Math.max(300, 1000 / (1 + (waveNumber - 1) * 0.1));
+            }
+        }
+
+        function updateUI() {
+            document.getElementById('scoreDisplay').textContent = game.score.toLocaleString();
+            document.getElementById('waveDisplay').textContent = game.wave;
+            document.getElementById('livesDisplay').textContent = game.lives;
+            document.getElementById('comboDisplay').textContent = `${game.comboMultiplier}x`;
+            document.getElementById('timeDisplay').textContent = Math.ceil(game.timeLeft);
+        }
+
+        function startGame() {
+            const name = document.getElementById('playerName').value.trim();
+            if (!name) {
+                alert('Please enter your name!');
+                return;
+            }
+            
+            game.playerName = name;
+            savePlayerData();
+            
+            // Reset game state
+            game.score = 0;
+            game.wave = 1;
+            game.lives = 3;
+            game.combo = 0;
+            game.maxCombo = 0;
+            game.comboMultiplier = 1;
+            game.timeLeft = game.gameTime;
+            game.utilities = [];
+            game.powerUps = [];
+            game.particles = [];
+            game.isPlaying = true;
+            game.isPaused = false;
+            game.lastSpawn = performance.now();
+            game.lastPowerUpSpawn = performance.now();
+            game.lastFrameTime = performance.now();
+            
+            // Reset difficulty
+            const difficultyMultipliers = {
+                easy: 0.7,
+                normal: 1.0,
+                hard: 1.5,
+                extreme: 2.0
+            };
+            const multiplier = difficultyMultipliers[game.difficulty];
+            game.baseSpeed = 2 * multiplier;
+            game.currentSpeed = game.baseSpeed;
+            game.spawnRate = 1000 / multiplier;
+            
+            // Reset power-ups
+            game.powerUpActive = {
+                doubleScore: false,
+                slowTime: false,
+                clearAll: false,
+                extraLife: false
+            };
+            
+            // Hide modals
+            document.getElementById('dashboard').classList.remove('active');
+            document.getElementById('playerModal').classList.remove('active');
+            document.getElementById('gameOverModal').classList.remove('active');
+            
+            // Show game controls
+            document.getElementById('controls').style.display = 'block';
+            
+            // Start game loop
+            gameLoop(performance.now());
+        }
+
+        function endGame() {
+            game.isPlaying = false;
+            
+            // Save score
+            saveScore();
+            updateLeaderboard();
+            
+            // Hide game controls
+            document.getElementById('controls').style.display = 'none';
+            
+            // Show game over
+            document.getElementById('finalScore').textContent = game.score.toLocaleString();
+            document.getElementById('finalStats').innerHTML = `
+                <p>Wave Reached: ${game.wave}</p>
+                <p>Max Combo: ${game.maxCombo}x</p>
+                <p>Time Survived: ${Math.ceil(game.gameTime - game.timeLeft)}s</p>
+            `;
+            document.getElementById('gameOverModal').classList.add('active');
+        }
+
+        function restartGame() {
+            document.getElementById('gameOverModal').classList.remove('active');
+            showPlayerModal();
+        }
+
+        function exitToDashboard() {
+            document.getElementById('gameOverModal').classList.remove('active');
+            showDashboard();
+        }
+
+        function showDashboard() {
+            document.getElementById('dashboard').classList.add('active');
+            document.getElementById('playerModal').classList.remove('active');
+            document.getElementById('gameOverModal').classList.remove('active');
+            document.getElementById('settingsModal').classList.remove('active');
+            document.getElementById('controls').style.display = 'none';
+            updateDashboardLeaderboard();
+        }
+
+        function showPlayerModal() {
+            document.getElementById('dashboard').classList.remove('active');
+            document.getElementById('playerModal').classList.add('active');
+            document.getElementById('playerName').focus();
+        }
+
+        function showSettings() {
+            document.getElementById('settingsModal').classList.add('active');
+            // Show dashboard button if not in game
+            const dashboardBtn = document.getElementById('dashboardFromSettingsBtn');
+            if (!game.isPlaying) {
+                dashboardBtn.style.display = 'inline-block';
+            } else {
+                dashboardBtn.style.display = 'none';
+            }
+        }
+
+        function closeSettings() {
+            document.getElementById('settingsModal').classList.remove('active');
+        }
+
+        function closeSettingsAndShowDashboard() {
+            closeSettings();
+            showDashboard();
+        }
+
+        function showLeaderboard() {
+            // Leaderboard is always visible in sidebar
+            // This could open a modal on mobile
+        }
+
+        // Sound System
+        function playSound(type) {
+            if (!game.soundEnabled) return;
+            
+            const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+            const oscillator = audioContext.createOscillator();
+            const gainNode = audioContext.createGain();
+            
+            oscillator.connect(gainNode);
+            gainNode.connect(audioContext.destination);
+            
+            switch(type) {
+                case 'success':
+                    oscillator.frequency.value = 800;
+                    oscillator.type = 'sine';
+                    gainNode.gain.setValueAtTime(0.1, audioContext.currentTime);
+                    gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.1);
+                    oscillator.start();
+                    oscillator.stop(audioContext.currentTime + 0.1);
+                    break;
+                case 'error':
+                    oscillator.frequency.value = 200;
+                    oscillator.type = 'sawtooth';
+                    gainNode.gain.setValueAtTime(0.1, audioContext.currentTime);
+                    gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.2);
+                    oscillator.start();
+                    oscillator.stop(audioContext.currentTime + 0.2);
+                    break;
+                case 'powerup':
+                    oscillator.frequency.value = 600;
+                    oscillator.type = 'triangle';
+                    gainNode.gain.setValueAtTime(0.15, audioContext.currentTime);
+                    gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.3);
+                    oscillator.start();
+                    oscillator.stop(audioContext.currentTime + 0.3);
+                    break;
+            }
+        }
+
+        // LocalStorage Functions
+        function savePlayerData() {
+            localStorage.setItem('sitedebugger_playerName', game.playerName);
+        }
+
+        function loadPlayerData() {
+            const name = localStorage.getItem('sitedebugger_playerName');
+            if (name) {
+                game.playerName = name;
+                document.getElementById('playerName').value = name;
+            }
+        }
+
+        function saveSettings() {
+            const settings = {
+                gameTime: game.gameTime,
+                theme: game.theme,
+                difficulty: game.difficulty,
+                soundEnabled: game.soundEnabled
+            };
+            localStorage.setItem('sitedebugger_settings', JSON.stringify(settings));
+        }
+
+        function loadSettings() {
+            const saved = localStorage.getItem('sitedebugger_settings');
+            if (saved) {
+                const settings = JSON.parse(saved);
+                game.gameTime = settings.gameTime || 60;
+                game.theme = settings.theme || 'dark';
+                game.difficulty = settings.difficulty || 'normal';
+                game.soundEnabled = settings.soundEnabled !== false;
+                
+                document.getElementById('gameTime').value = game.gameTime;
+                document.getElementById('timeValue').textContent = game.gameTime;
+                document.getElementById('difficulty').value = game.difficulty;
+                document.getElementById('soundEnabled').checked = game.soundEnabled;
+                
+                document.querySelectorAll('.theme-preview').forEach(btn => {
+                    if (btn.dataset.theme === game.theme) {
+                        btn.classList.add('active');
+                    }
+                });
+            }
+        }
+
+        function applyTheme() {
+            const theme = themes[game.theme];
+            document.body.style.background = theme.bg;
+            document.getElementById('gameCanvas').style.background = theme.canvas;
+        }
+
+        function saveScore() {
+            const scores = JSON.parse(localStorage.getItem('sitedebugger_scores') || '[]');
+            scores.push({
+                name: game.playerName,
+                score: game.score,
+                wave: game.wave,
+                maxCombo: game.maxCombo,
+                date: new Date().toISOString()
+            });
+            
+            // Sort by score and keep top 100
+            scores.sort((a, b) => b.score - a.score);
+            scores.splice(100);
+            
+            localStorage.setItem('sitedebugger_scores', JSON.stringify(scores));
+        }
+
+        function loadLeaderboard() {
+            updateLeaderboard();
+        }
+
+        function updateLeaderboard() {
+            const scores = JSON.parse(localStorage.getItem('sitedebugger_scores') || '[]');
+            const list = document.getElementById('leaderboardList');
+            
+            if (scores.length === 0) {
+                list.innerHTML = '<p style="text-align: center; color: #888;">No scores yet!</p>';
+                return;
+            }
+            
+            list.innerHTML = scores.slice(0, 10).map((score, index) => {
+                const date = new Date(score.date);
+                const isTop = index === 0;
+                return `
+                    <div class="leaderboard-item ${isTop ? 'top' : ''}">
+                        <strong>${score.name}</strong><br>
+                        Score: ${score.score.toLocaleString()} | Wave: ${score.wave} | Combo: ${score.maxCombo}x<br>
+                        <small>${date.toLocaleDateString()}</small>
+                    </div>
+                `;
+            }).join('');
+            
+            // Also update dashboard leaderboard
+            updateDashboardLeaderboard();
+        }
+
+        function updateDashboardLeaderboard() {
+            const scores = JSON.parse(localStorage.getItem('sitedebugger_scores') || '[]');
+            const dashboardList = document.getElementById('dashboardLeaderboard');
+            const clearBtn = document.getElementById('clearScoresBtn');
+            
+            if (scores.length === 0) {
+                dashboardList.innerHTML = '<p style="text-align: center; color: #888; padding: 20px;">No scores yet! Be the first to play!</p>';
+                clearBtn.style.display = 'none';
+                return;
+            }
+            
+            clearBtn.style.display = 'inline-block';
+            
+            dashboardList.innerHTML = scores.slice(0, 100).map((score, index) => {
+                const date = new Date(score.date);
+                const isTop = index === 0;
+                const rank = index + 1;
+                return `
+                    <div class="dashboard-leaderboard-item ${isTop ? 'top' : ''}">
+                        <div class="leaderboard-rank ${isTop ? 'top' : ''}">#${rank}</div>
+                        <div class="leaderboard-info">
+                            <div class="leaderboard-name">${score.name}</div>
+                            <div class="leaderboard-stats">
+                                Wave: ${score.wave} | Max Combo: ${score.maxCombo}x | ${date.toLocaleDateString()}
+                            </div>
+                        </div>
+                        <div class="leaderboard-score ${isTop ? 'top' : ''}">${score.score.toLocaleString()}</div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function clearAllScores() {
+            if (confirm('Are you sure you want to clear all scores? This cannot be undone!')) {
+                localStorage.removeItem('sitedebugger_scores');
+                updateLeaderboard();
+                updateDashboardLeaderboard();
+            }
+        }
+
+        // Accordion functionality
+        function toggleAccordion(id) {
+            const content = document.getElementById(id + 'Content');
+            const icon = document.getElementById(id + 'Icon');
+            const header = icon.parentElement;
+            
+            if (content.classList.contains('active')) {
+                content.classList.remove('active');
+                header.classList.remove('active');
+            } else {
+                content.classList.add('active');
+                header.classList.add('active');
+            }
+        }
+
+        // Initialize on load
+        window.addEventListener('load', () => {
+            init();
+            // Show dashboard on initial load
+            showDashboard();
+            // Accordions start closed by default
+        });
+    </script>
+</body>
+</html>
+
